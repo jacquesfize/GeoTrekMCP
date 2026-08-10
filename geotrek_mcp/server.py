@@ -244,7 +244,7 @@ async def search_treks(
 def main() -> None:
     global _config
     _config = load_config(sys.argv[1:])
-    mcp.run()
+    mcp.run(transport=_config.transport, host=_config.host, port=_config.port)
 
 
 if __name__ == "__main__":

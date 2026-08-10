@@ -23,11 +23,17 @@ def normalize_geotrek_base_url(url: str) -> str:
     return url
 
 
+TRANSPORTS = ("stdio", "streamable-http", "sse")
+
+
 @dataclass(frozen=True)
 class Config:
     geotrek_base_url: str
     nominatim_url: str
     nominatim_user_agent: str
+    transport: str
+    host: str
+    port: int
 
 
 def load_config(argv: list[str] | None = None) -> Config:
@@ -48,6 +54,30 @@ def load_config(argv: list[str] | None = None) -> Config:
         default=os.environ.get("NOMINATIM_URL", DEFAULT_NOMINATIM_URL),
         help="URL de base du service Nominatim utilisé pour le géocodage.",
     )
+    parser.add_argument(
+        "--transport",
+        dest="transport",
+        choices=TRANSPORTS,
+        default=os.environ.get("MCP_TRANSPORT", "stdio"),
+        help="Transport MCP : 'stdio' pour un usage local (Claude Desktop/Code), "
+        "'streamable-http' pour exposer le serveur à distance (Claude.ai, ChatGPT). "
+        "Peut aussi être fournie via MCP_TRANSPORT.",
+    )
+    parser.add_argument(
+        "--host",
+        dest="host",
+        default=os.environ.get("MCP_HOST", "0.0.0.0"),
+        help="Adresse d'écoute pour les transports 'streamable-http'/'sse'. "
+        "Peut aussi être fournie via MCP_HOST.",
+    )
+    parser.add_argument(
+        "--port",
+        dest="port",
+        type=int,
+        default=int(os.environ.get("MCP_PORT", "8000")),
+        help="Port d'écoute pour les transports 'streamable-http'/'sse'. "
+        "Peut aussi être fournie via MCP_PORT.",
+    )
     args = parser.parse_args(argv)
 
     if not args.base_url:
@@ -60,4 +90,7 @@ def load_config(argv: list[str] | None = None) -> Config:
         geotrek_base_url=normalize_geotrek_base_url(args.base_url),
         nominatim_url=args.nominatim_url.strip().rstrip("/"),
         nominatim_user_agent=NOMINATIM_USER_AGENT,
+        transport=args.transport,
+        host=args.host,
+        port=args.port,
     )
